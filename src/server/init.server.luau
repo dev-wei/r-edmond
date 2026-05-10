@@ -9,8 +9,7 @@ local Remotes = require(ReplicatedStorage.Shared.network.remotes)
 
 local PlayerService = require(script.player.PlayerService)
 local ZoneService = require(script.zones.ZoneService)
-local HouseBuilder = require(script.buildings.HouseBuilder)
-local MapBuilder = require(script.mapbuilder.MapBuilder)
+local ChunkStreamer = require(script.mapbuilder.ChunkStreamer)
 
 local broadcaster = Reflex.createBroadcaster({
 	producers = slices,
@@ -28,6 +27,5 @@ hydrateRemote.OnServerEvent:Connect(function(player: Player)
 end)
 
 ZoneService.start()
-HouseBuilder.build()
-MapBuilder.build()
+ChunkStreamer.start()
 PlayerService.start()

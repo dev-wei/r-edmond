@@ -4,31 +4,74 @@ const https = require("https");
 const fs = require("fs");
 const path = require("path");
 
-// Parse command line arguments
+// ===== Read WorldAnchor.luau =====
+
+function readWorldAnchor() {
+  const anchorPath = path.join(
+    __dirname,
+    "..",
+    "src",
+    "shared",
+    "mapdata",
+    "WorldAnchor.luau"
+  );
+  const text = fs.readFileSync(anchorPath, "utf8");
+
+  function pick(name) {
+    const re = new RegExp(`${name}\\s*=\\s*([\\-\\d.]+)`);
+    const m = text.match(re);
+    if (!m) throw new Error(`WorldAnchor.luau missing field: ${name}`);
+    return parseFloat(m[1]);
+  }
+
+  return {
+    lat: pick("lat"),
+    lng: pick("lng"),
+    scale: pick("scale"),
+    chunkSize: pick("chunkSize"),
+  };
+}
+
+// ===== Argument parsing =====
+
 const args = {};
 process.argv.slice(2).forEach((arg) => {
-  const [key, value] = arg.replace("--", "").split("=");
-  args[key] = parseFloat(value);
+  const eq = arg.indexOf("=");
+  if (arg === "--region") {
+    args.region = true;
+  } else if (eq > 0) {
+    const key = arg.slice(2, eq);
+    const value = arg.slice(eq + 1);
+    args[key] = parseFloat(value);
+  }
 });
 
-const lat = args.lat;
-const lng = args.lng;
-const radius = args.radius || 75;
-const SCALE = 3; // meters to studs
+// ===== Coordinate conversions =====
 
-if (!lat || !lng) {
-  console.error("Usage: node fetch-map-data.js --lat=47.673 --lng=-122.121 [--radius=75]");
-  process.exit(1);
+const ANCHOR = readWorldAnchor();
+
+function metersToLatLng(metersX, metersZ) {
+  const deltaLat = -metersZ / 111000;
+  const deltaLng = metersX / (111000 * Math.cos((ANCHOR.lat * Math.PI) / 180));
+  return { lat: ANCHOR.lat + deltaLat, lng: ANCHOR.lng + deltaLng };
 }
 
-// Coordinate conversion: lat/lng to meters offset from center
-function latLngToMeters(nodeLat, nodeLng, centerLat, centerLng) {
-  const latMeters = (nodeLat - centerLat) * 111000;
-  const lngMeters = (nodeLng - centerLng) * 111000 * Math.cos((centerLat * Math.PI) / 180);
-  return { x: lngMeters, z: -latMeters }; // negative Z = north in Roblox
+function latLngToMeters(nodeLat, nodeLng) {
+  const latMeters = (nodeLat - ANCHOR.lat) * 111000;
+  const lngMeters =
+    (nodeLng - ANCHOR.lng) * 111000 * Math.cos((ANCHOR.lat * Math.PI) / 180);
+  return { x: lngMeters, z: -latMeters };
 }
 
-// Classify building type from OSM tags
+function studsToChunk(x, z) {
+  return {
+    cx: Math.floor(x / ANCHOR.chunkSize),
+    cz: Math.floor(z / ANCHOR.chunkSize),
+  };
+}
+
+// ===== OSM classification =====
+
 function classifyBuilding(tags) {
   const buildingTag = tags.building || "";
   if (buildingTag === "commercial" || buildingTag === "office") return "commercial";
@@ -43,25 +86,23 @@ function classifyBuilding(tags) {
   return "other";
 }
 
-// Estimate building height in studs
 function estimateHeight(tags, buildingType) {
   if (tags.height) {
-    return parseFloat(tags.height) * SCALE;
+    return parseFloat(tags.height) * ANCHOR.scale;
   }
   if (tags["building:levels"]) {
-    return parseInt(tags["building:levels"]) * 9; // 3m per level * 3 studs/m
+    return parseInt(tags["building:levels"]) * 3 * ANCHOR.scale;
   }
   switch (buildingType) {
     case "commercial":
-      return 36;
+      return 12 * ANCHOR.scale;
     case "residential":
-      return 24;
+      return 8 * ANCHOR.scale;
     default:
-      return 18;
+      return 6 * ANCHOR.scale;
   }
 }
 
-// Get road width in studs from highway type
 function getRoadWidth(tags) {
   const type = tags.highway || "";
   switch (type) {
@@ -80,7 +121,6 @@ function getRoadWidth(tags) {
   }
 }
 
-// Classify road type
 function classifyRoad(tags) {
   const type = tags.highway || "";
   if (type === "primary") return "primary";
@@ -89,21 +129,19 @@ function classifyRoad(tags) {
   return "residential";
 }
 
-// Fetch data from Overpass API
+// ===== Overpass fetch =====
+
 function fetchOverpass(query) {
   return new Promise((resolve, reject) => {
-    const encodedQuery = encodeURIComponent(query);
+    const url = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
     const options = {
-      hostname: "overpass-api.de",
-      path: `/api/interpreter?data=${encodedQuery}`,
-      method: "GET",
       headers: {
         "User-Agent": "r-edmond-roblox-map-fetcher/1.0",
-        "Accept": "application/json",
+        Accept: "application/json",
       },
     };
     https
-      .get(options, (res) => {
+      .get(url, options, (res) => {
         let data = "";
         res.on("data", (chunk) => (data += chunk));
         res.on("end", () => {
@@ -118,61 +156,92 @@ function fetchOverpass(query) {
   });
 }
 
-// Format a number for Luau output (round to 1 decimal)
+// ===== Geometry helpers =====
+
+function polygonCentroidStuds(polygon) {
+  let sx = 0,
+    sz = 0;
+  for (const p of polygon) {
+    sx += p.x;
+    sz += p.z;
+  }
+  return { x: sx / polygon.length, z: sz / polygon.length };
+}
+
 function num(n) {
   return Math.round(n * 10) / 10;
 }
 
-// Convert mapdata to Luau module string
-function toLuau(mapdata) {
+// ===== Luau output =====
+
+function chunkToLuau(cx, cz, buildings, roads) {
   let out = "-- Generated by scripts/fetch-map-data.js\n";
   out += "-- Do not edit manually\n";
   out += "--!strict\n\n";
-  out += "local mapdata = {\n";
-  out += `\torigin = { lat = ${mapdata.origin.lat}, lng = ${mapdata.origin.lng} },\n`;
-  out += `\tscale = ${mapdata.scale},\n`;
-
-  // Buildings
+  out += "local chunk = {\n";
+  out += `\tcx = ${cx},\n`;
+  out += `\tcz = ${cz},\n`;
   out += "\tbuildings = {\n";
-  for (const b of mapdata.buildings) {
+  for (const b of buildings) {
     out += "\t\t{\n";
     out += `\t\t\tid = "${b.id}",\n`;
-    out += `\t\t\tpolygon = { `;
+    out += "\t\t\tpolygon = { ";
     out += b.polygon.map((p) => `{ x = ${num(p.x)}, z = ${num(p.z)} }`).join(", ");
-    out += ` },\n`;
+    out += " },\n";
     out += `\t\t\theight = ${num(b.height)},\n`;
     out += `\t\t\tbuildingType = "${b.buildingType}",\n`;
     out += "\t\t},\n";
   }
   out += "\t},\n";
-
-  // Roads
   out += "\troads = {\n";
-  for (const r of mapdata.roads) {
+  for (const r of roads) {
     out += "\t\t{\n";
     out += `\t\t\tid = "${r.id}",\n`;
-    out += `\t\t\tpoints = { `;
+    out += "\t\t\tpoints = { ";
     out += r.points.map((p) => `{ x = ${num(p.x)}, z = ${num(p.z)} }`).join(", ");
-    out += ` },\n`;
+    out += " },\n";
     out += `\t\t\twidth = ${r.width},\n`;
     out += `\t\t\troadType = "${r.roadType}",\n`;
     out += "\t\t},\n";
   }
   out += "\t},\n";
-
   out += "}\n\n";
-  out += "return mapdata\n";
+  out += "return chunk\n";
   return out;
 }
 
-async function main() {
-  console.log(`Fetching OSM data for (${lat}, ${lng}) radius=${radius}m...`);
+// ===== Main fetch logic =====
+
+async function fetchAndChunkRegion(minCx, maxCx, minCz, maxCz) {
+  const minX = minCx * ANCHOR.chunkSize;
+  const maxX = (maxCx + 1) * ANCHOR.chunkSize;
+  const minZ = minCz * ANCHOR.chunkSize;
+  const maxZ = (maxCz + 1) * ANCHOR.chunkSize;
+
+  const bufferStuds = 50 * ANCHOR.scale;
+  const bufferedMinX = minX - bufferStuds;
+  const bufferedMaxX = maxX + bufferStuds;
+  const bufferedMinZ = minZ - bufferStuds;
+  const bufferedMaxZ = maxZ + bufferStuds;
+
+  const minMetersX = bufferedMinX / ANCHOR.scale;
+  const maxMetersX = bufferedMaxX / ANCHOR.scale;
+  const minMetersZ = bufferedMinZ / ANCHOR.scale;
+  const maxMetersZ = bufferedMaxZ / ANCHOR.scale;
+
+  const sw = metersToLatLng(minMetersX, maxMetersZ);
+  const ne = metersToLatLng(maxMetersX, minMetersZ);
+
+  console.log(
+    `Fetching region cx=[${minCx}..${maxCx}], cz=[${minCz}..${maxCz}]`
+  );
+  console.log(`  bbox: (${sw.lat}, ${sw.lng}) to (${ne.lat}, ${ne.lng})`);
 
   const query = `
 [out:json];
 (
-  way["building"](around:${radius},${lat},${lng});
-  way["highway"](around:${radius},${lat},${lng});
+  way["building"](${sw.lat},${sw.lng},${ne.lat},${ne.lng});
+  way["highway"](${sw.lat},${sw.lng},${ne.lat},${ne.lng});
 );
 out body;
 >;
@@ -181,7 +250,6 @@ out skel qt;
 
   const data = await fetchOverpass(query);
 
-  // Build node lookup (id -> {lat, lon})
   const nodes = {};
   for (const el of data.elements) {
     if (el.type === "node") {
@@ -189,22 +257,27 @@ out skel qt;
     }
   }
 
-  const buildings = [];
-  const roads = [];
+  const chunks = {};
+
+  function getChunk(cx, cz) {
+    const key = `${cx},${cz}`;
+    if (!chunks[key]) {
+      chunks[key] = { cx, cz, buildings: [], roads: [] };
+    }
+    return chunks[key];
+  }
 
   for (const el of data.elements) {
     if (el.type !== "way" || !el.tags) continue;
 
     if (el.tags.building) {
-      // Building: convert node refs to polygon points
       const polygon = [];
       for (const nodeId of el.nodes) {
         const node = nodes[nodeId];
         if (!node) continue;
-        const pos = latLngToMeters(node.lat, node.lon, lat, lng);
-        polygon.push({ x: pos.x * SCALE, z: pos.z * SCALE });
+        const pos = latLngToMeters(node.lat, node.lon);
+        polygon.push({ x: pos.x * ANCHOR.scale, z: pos.z * ANCHOR.scale });
       }
-      // OSM polygons repeat the first node as last — remove duplicate
       if (
         polygon.length > 1 &&
         polygon[0].x === polygon[polygon.length - 1].x &&
@@ -215,48 +288,140 @@ out skel qt;
       if (polygon.length < 3) continue;
 
       const buildingType = classifyBuilding(el.tags);
-      buildings.push({
+      const centroid = polygonCentroidStuds(polygon);
+      const { cx, cz } = studsToChunk(centroid.x, centroid.z);
+
+      if (cx < minCx || cx > maxCx || cz < minCz || cz > maxCz) continue;
+
+      getChunk(cx, cz).buildings.push({
         id: `way/${el.id}`,
         polygon,
         height: estimateHeight(el.tags, buildingType),
         buildingType,
       });
     } else if (el.tags.highway) {
-      // Road: convert node refs to polyline points
       const points = [];
       for (const nodeId of el.nodes) {
         const node = nodes[nodeId];
         if (!node) continue;
-        const pos = latLngToMeters(node.lat, node.lon, lat, lng);
-        points.push({ x: pos.x * SCALE, z: pos.z * SCALE });
+        const pos = latLngToMeters(node.lat, node.lon);
+        points.push({ x: pos.x * ANCHOR.scale, z: pos.z * ANCHOR.scale });
       }
       if (points.length < 2) continue;
 
-      roads.push({
-        id: `way/${el.id}`,
-        points,
-        width: getRoadWidth(el.tags),
-        roadType: classifyRoad(el.tags),
-      });
+      const width = getRoadWidth(el.tags);
+      const roadType = classifyRoad(el.tags);
+
+      let currentChunk = null;
+      let currentRun = [];
+
+      for (let i = 0; i < points.length - 1; i++) {
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const midX = (p1.x + p2.x) / 2;
+        const midZ = (p1.z + p2.z) / 2;
+        const { cx, cz } = studsToChunk(midX, midZ);
+
+        if (cx < minCx || cx > maxCx || cz < minCz || cz > maxCz) {
+          if (currentRun.length >= 2 && currentChunk) {
+            getChunk(currentChunk.cx, currentChunk.cz).roads.push({
+              id: `way/${el.id}`,
+              points: currentRun.slice(),
+              width,
+              roadType,
+            });
+          }
+          currentChunk = null;
+          currentRun = [];
+          continue;
+        }
+
+        if (
+          !currentChunk ||
+          currentChunk.cx !== cx ||
+          currentChunk.cz !== cz
+        ) {
+          if (currentRun.length >= 2 && currentChunk) {
+            getChunk(currentChunk.cx, currentChunk.cz).roads.push({
+              id: `way/${el.id}`,
+              points: currentRun.slice(),
+              width,
+              roadType,
+            });
+          }
+          currentChunk = { cx, cz };
+          currentRun = [p1];
+        }
+        currentRun.push(p2);
+      }
+      if (currentRun.length >= 2 && currentChunk) {
+        getChunk(currentChunk.cx, currentChunk.cz).roads.push({
+          id: `way/${el.id}`,
+          points: currentRun.slice(),
+          width,
+          roadType,
+        });
+      }
     }
   }
 
-  console.log(`Found ${buildings.length} buildings, ${roads.length} roads`);
-
-  const mapdata = {
-    origin: { lat, lng },
-    scale: SCALE,
-    buildings,
-    roads,
-  };
-
-  const luauContent = toLuau(mapdata);
-  const outputDir = path.join(__dirname, "..", "src", "shared", "mapdata");
+  const outputDir = path.join(__dirname, "..", "src", "shared", "mapdata", "chunks");
   fs.mkdirSync(outputDir, { recursive: true });
-  const outputPath = path.join(outputDir, "downtown-redmond.luau");
-  fs.writeFileSync(outputPath, luauContent);
-  console.log(`Written to ${outputPath}`);
-  console.log(`  ${buildings.length} buildings, ${roads.length} roads`);
+
+  let writtenCount = 0;
+  let totalBuildings = 0;
+  let totalRoads = 0;
+
+  for (const key in chunks) {
+    const c = chunks[key];
+    if (c.buildings.length === 0 && c.roads.length === 0) continue;
+    const filename = `chunk_${c.cx}_${c.cz}.luau`;
+    const filepath = path.join(outputDir, filename);
+    fs.writeFileSync(filepath, chunkToLuau(c.cx, c.cz, c.buildings, c.roads));
+    writtenCount++;
+    totalBuildings += c.buildings.length;
+    totalRoads += c.roads.length;
+  }
+
+  console.log(
+    `Written ${writtenCount} chunk files (${totalBuildings} buildings, ${totalRoads} roads total)`
+  );
+}
+
+async function main() {
+  if (args.region) {
+    if (
+      args["min-cx"] === undefined ||
+      args["max-cx"] === undefined ||
+      args["min-cz"] === undefined ||
+      args["max-cz"] === undefined
+    ) {
+      console.error(
+        "Region mode requires: --min-cx --max-cx --min-cz --max-cz"
+      );
+      process.exit(1);
+    }
+    await fetchAndChunkRegion(
+      args["min-cx"],
+      args["max-cx"],
+      args["min-cz"],
+      args["max-cz"]
+    );
+  } else if (args["chunk-x"] !== undefined && args["chunk-z"] !== undefined) {
+    await fetchAndChunkRegion(
+      args["chunk-x"],
+      args["chunk-x"],
+      args["chunk-z"],
+      args["chunk-z"]
+    );
+  } else {
+    console.error("Usage:");
+    console.error(
+      "  node fetch-map-data.js --region --min-cx=-2 --max-cx=2 --min-cz=-2 --max-cz=2"
+    );
+    console.error("  node fetch-map-data.js --chunk-x=0 --chunk-z=0");
+    process.exit(1);
+  }
 }
 
 main().catch((err) => {
