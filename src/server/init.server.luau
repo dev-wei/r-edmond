@@ -1,0 +1,28 @@
+--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Reflex = require(ReplicatedStorage.Packages.Reflex)
+
+local store = require(ReplicatedStorage.Shared.store)
+local Remotes = require(ReplicatedStorage.Shared.network.remotes)
+
+local PlayerService = require(script.player.PlayerService)
+local ZoneService = require(script.zones.ZoneService)
+
+local broadcaster = Reflex.createBroadcaster({
+	producers = store:getProducers(),
+	dispatch = function(player: Player, actions: { any })
+		local remote = Remotes.getEvent("ReflexDispatch")
+		remote:FireClient(player, actions)
+	end,
+})
+
+store:applyMiddleware(broadcaster.middleware)
+
+local hydrateRemote = Remotes.getEvent("ReflexHydrate")
+hydrateRemote.OnServerEvent:Connect(function(player: Player)
+	broadcaster:start(player)
+end)
+
+ZoneService.start()
+PlayerService.start()

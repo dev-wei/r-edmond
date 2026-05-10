@@ -1,0 +1,5 @@
+Packages/
+*.rbxlx
+*.rbxl
+sourcemap.json
+node_modules/

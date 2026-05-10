@@ -1,0 +1,55 @@
+{
+	"name": "r-edmond",
+	"servePort": 8005,
+	"tree": {
+		"$className": "DataModel",
+		"Workspace": {
+			"$className": "Workspace",
+			"$properties": {
+				"FilteringEnabled": true
+			}
+		},
+		"Lighting": {
+			"$className": "Lighting",
+			"$properties": {
+				"Ambient": [0.3, 0.3, 0.3],
+				"OutdoorAmbient": [0.5, 0.5, 0.5],
+				"GlobalShadows": true,
+				"Technology": "ShadowMap",
+				"TimeOfDay": "14:00:00",
+				"Brightness": 2
+			}
+		},
+		"StarterPlayer": {
+			"$className": "StarterPlayer",
+			"StarterPlayerScripts": {
+				"$className": "StarterPlayerScripts",
+				"$ignoreUnknownInstances": true,
+				"clientSrc": {
+					"$path": "src/client"
+				}
+			}
+		},
+		"Players": {
+			"$className": "Players",
+			"$properties": {
+				"CharacterAutoLoads": false
+			}
+		},
+		"ServerScriptService": {
+			"$className": "ServerScriptService",
+			"serverSrc": {
+				"$path": "src/server"
+			}
+		},
+		"ReplicatedStorage": {
+			"$className": "ReplicatedStorage",
+			"Shared": {
+				"$path": "src/shared"
+			},
+			"Packages": {
+				"$path": "Packages"
+			}
+		}
+	}
+}
