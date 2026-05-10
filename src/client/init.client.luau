@@ -12,10 +12,13 @@ local Remotes = require(ReplicatedStorage.Shared.network.remotes)
 
 local App = require(script.ui.App)
 local ZoneController = require(script.zones.ZoneController)
-local PlayerController = require(script.player.PlayerController)
+local LoadingCoordinator = require(script.loading.LoadingCoordinator)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+-- Loading screen mounts FIRST so the player never sees an unrendered world.
+LoadingCoordinator.start()
 
 local receiver = Reflex.createBroadcastReceiver({
 	start = function()
@@ -32,7 +35,6 @@ end)
 store:applyMiddleware(receiver.middleware)
 
 ZoneController.start()
-PlayerController.start()
 
 local root = ReactRoblox.createRoot(Instance.new("Folder"))
 root:render(ReactRoblox.createPortal(
