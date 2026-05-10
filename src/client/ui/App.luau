@@ -3,7 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local React = require(ReplicatedStorage.Packages.React)
 
-local ZoneNotification = require(script.components.ZoneNotification)
+local ZoneNotification = require(script.Parent.components.ZoneNotification)
 
 type Props = {
 	zoneController: {

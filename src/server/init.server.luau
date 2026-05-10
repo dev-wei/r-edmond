@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Reflex = require(ReplicatedStorage.Packages.Reflex)
 
 local store = require(ReplicatedStorage.Shared.store)
+local slices = require(ReplicatedStorage.Shared.store.slices)
 local Remotes = require(ReplicatedStorage.Shared.network.remotes)
 
 local PlayerService = require(script.player.PlayerService)
@@ -11,7 +12,7 @@ local ZoneService = require(script.zones.ZoneService)
 local HouseBuilder = require(script.buildings.HouseBuilder)
 
 local broadcaster = Reflex.createBroadcaster({
-	producers = store:getProducers(),
+	producers = slices,
 	dispatch = function(player: Player, actions: { any })
 		local remote = Remotes.getEvent("ReflexDispatch")
 		remote:FireClient(player, actions)

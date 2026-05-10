@@ -10,17 +10,22 @@ local Remotes = require(ReplicatedStorage.Shared.network.remotes)
 local PlayerService = {}
 
 local function onPlayerAdded(player: Player)
-	local data = PlayerData.loadAsync(player)
 	local userId = tostring(player.UserId)
 
-	store.addPlayer(userId, {
-		displayName = player.DisplayName,
-		coins = data.coins,
-		inventory = data.inventory,
-		currentZone = nil,
-	})
+	local success, err = pcall(function()
+		local data = PlayerData.loadAsync(player)
+		store.addPlayer(userId, {
+			displayName = player.DisplayName,
+			coins = data.coins,
+			inventory = data.inventory,
+			currentZone = nil,
+		})
+	end)
 
-	player.CharacterAutoLoads = true
+	if not success then
+		warn("[PlayerService] Failed to initialize player data: " .. tostring(err))
+	end
+
 	player:LoadCharacter()
 end
 
