@@ -4,10 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 
--- Replace this with the real asset ID after uploading assets/loading-screen.png
--- via Studio Asset Manager. Until then, the loading screen renders a black
--- background with no hero image (still functional).
-local LOADING_IMAGE_ID = "rbxassetid://0"
+-- Hero image: assets/loading-screen.png uploaded to Roblox Asset Manager.
+local LOADING_IMAGE_ID = "rbxassetid://85376056888486"
 
 local FADE_DURATION = 0.5
 

@@ -14,6 +14,7 @@ local LoadingScreen = require(script.Parent.Parent.ui.components.LoadingScreen)
 
 local PARTS_LOADED_THRESHOLD = 50
 local POLL_INTERVAL = 0.25
+local MIN_DISPLAY_TIME = 3 -- always show loading screen for at least this long
 local CLIENT_TIMEOUT = 15
 local FADE_HOLD = 0.6 -- wait this long after visible=false before unmounting
 local BOX_SIZE = Vector3.new(600, 100, 600)
@@ -90,7 +91,9 @@ function LoadingCoordinator.start()
 
 			render()
 
-			if progress >= 1 or elapsed >= CLIENT_TIMEOUT then
+			local readyByLoad = progress >= 1 and elapsed >= MIN_DISPLAY_TIME
+			local readyByTimeout = elapsed >= CLIENT_TIMEOUT
+			if readyByLoad or readyByTimeout then
 				fireReadyOnce()
 				break
 			end
