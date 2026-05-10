@@ -1,0 +1,18 @@
+{
+	"model": "gpt-image-2",
+	"size": "1024x1024",
+	"textures": {
+		"commercial_1": "Seamless tileable square texture of a modern glass office curtain wall, voxel / Roblox aesthetic, low-poly clean geometry, warm golden hour lighting bias, friendly saturated colors, repeating window pattern, no text or logos, no watermarks, no people, edges seamless top-to-bottom and left-to-right",
+		"commercial_2": "Seamless tileable square texture of a concrete office facade with horizontal banding and rectangular windows, voxel / Roblox aesthetic, low-poly, warm golden hour palette, edges seamless top-to-bottom and left-to-right, no text",
+		"commercial_3": "Seamless tileable square texture of a brick mid-rise commercial building facade with regular rectangular windows, voxel / Roblox aesthetic, low-poly, warm tones, edges seamless top-to-bottom and left-to-right, no text",
+		"residential_1": "Seamless tileable square texture of a cream stucco apartment building facade with balcony rails and rectangular windows, voxel / Roblox aesthetic, low-poly, warm Pacific Northwest golden hour lighting, edges seamless top-to-bottom and left-to-right, no text",
+		"residential_2": "Seamless tileable square texture of a peach and orange brick mid-rise apartment facade with regular windows, voxel / Roblox aesthetic, low-poly, warm tones, edges seamless top-to-bottom and left-to-right, no text",
+		"residential_3": "Seamless tileable square texture of a wood-paneled townhouse facade with simple square windows, voxel / Roblox aesthetic, low-poly, warm wood tones, edges seamless top-to-bottom and left-to-right, no text",
+		"retail_1": "Seamless tileable square texture of a brick storefront with a red awning above large display windows, voxel / Roblox aesthetic, low-poly, warm tones, no text or signage with words, edges seamless top-to-bottom and left-to-right",
+		"retail_2": "Seamless tileable square texture of a painted wood storefront with a green awning and large display windows, voxel / Roblox aesthetic, low-poly, friendly saturated colors, no text, edges seamless top-to-bottom and left-to-right",
+		"retail_3": "Seamless tileable square texture of a modern glass shopfront with metal mullions, voxel / Roblox aesthetic, low-poly, clean geometry, no text, edges seamless top-to-bottom and left-to-right",
+		"other_1": "Seamless tileable square texture of an industrial corrugated metal wall, voxel / Roblox aesthetic, low-poly, slightly weathered metallic gray-blue, edges seamless top-to-bottom and left-to-right, no text",
+		"other_2": "Seamless tileable square texture of a cinderblock utility wall with one small metal door, voxel / Roblox aesthetic, low-poly, neutral gray, edges seamless top-to-bottom and left-to-right, no text",
+		"other_3": "Seamless tileable square texture of a generic painted concrete wall, voxel / Roblox aesthetic, low-poly, light gray-beige, edges seamless top-to-bottom and left-to-right, no text"
+	}
+}

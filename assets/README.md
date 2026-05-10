@@ -19,3 +19,7 @@ Track asset IDs in code constants so they're easy to update.
 - Images: PNG preferred, 16:9 ratio for fullscreen backgrounds
 - Loading screens: 1920×1080 minimum
 - Source files committed to git for reference; rendered/exported files (`.rbxm`, etc.) live elsewhere
+
+## Building Facade Textures
+
+See `assets/textures/README.md` for the texture generation + upload workflow.

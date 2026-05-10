@@ -1,5 +1,7 @@
 --!strict
 
+local BuildingTextures = require(script.Parent.BuildingTextures)
+
 local BuildingBuilder = {}
 
 type Point2D = { x: number, z: number }
@@ -20,6 +22,14 @@ local MATERIALS: { [string]: { material: Enum.Material, color: Color3 } } = {
 
 local ROOF_COLOR = Color3.fromRGB(60, 60, 65)
 local WALL_THICKNESS = 0.5
+local DEFAULT_TILE_SCALE = 8
+
+local TEXTURED_FACES: { Enum.NormalId } = {
+	Enum.NormalId.Front,
+	Enum.NormalId.Back,
+	Enum.NormalId.Left,
+	Enum.NormalId.Right,
+}
 
 local function getBoundingBox(polygon: { Point2D }): (number, number, number, number)
 	local minX, maxX = math.huge, -math.huge
@@ -41,6 +51,31 @@ local function getBoundingBox(polygon: { Point2D }): (number, number, number, nu
 	return minX, maxX, minZ, maxZ
 end
 
+local function pickVariant(buildingId: string, variantCount: number): number
+	local hash = 0
+	for i = 1, #buildingId do
+		hash = (hash * 31 + string.byte(buildingId, i)) % 100000
+	end
+	return (hash % variantCount) + 1
+end
+
+local function applyTexture(wall: BasePart, textureKey: string)
+	local assetId = BuildingTextures.ids[textureKey]
+	if not assetId or assetId == "rbxassetid://0" then
+		return
+	end
+	local tileScale = BuildingTextures.tileScale[textureKey] or DEFAULT_TILE_SCALE
+
+	for _, face in TEXTURED_FACES do
+		local texture = Instance.new("Texture")
+		texture.Texture = assetId
+		texture.Face = face
+		texture.StudsPerTileU = tileScale
+		texture.StudsPerTileV = tileScale
+		texture.Parent = wall
+	end
+end
+
 local function buildOneBuilding(data: BuildingData, parent: Instance)
 	local style = MATERIALS[data.buildingType] or MATERIALS.other
 	local model = Instance.new("Model")
@@ -48,6 +83,10 @@ local function buildOneBuilding(data: BuildingData, parent: Instance)
 
 	local polygon = data.polygon
 	local height = data.height
+
+	local variantCount = BuildingTextures.variantCount[data.buildingType] or 1
+	local variant = pickVariant(data.id, variantCount)
+	local textureKey = `{data.buildingType}_{variant}`
 
 	-- Create walls from polygon edges
 	for i = 1, #polygon do
@@ -77,9 +116,11 @@ local function buildOneBuilding(data: BuildingData, parent: Instance)
 		wall.TopSurface = Enum.SurfaceType.Smooth
 		wall.BottomSurface = Enum.SurfaceType.Smooth
 		wall.Parent = model
+
+		applyTexture(wall, textureKey)
 	end
 
-	-- Create roof (bounding box)
+	-- Create roof (bounding box) — flat color, no texture in v1
 	local minX, maxX, minZ, maxZ = getBoundingBox(polygon)
 	local roofWidth = maxX - minX
 	local roofDepth = maxZ - minZ
