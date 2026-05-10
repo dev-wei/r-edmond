@@ -22,8 +22,6 @@ local receiver = Reflex.createBroadcastReceiver({
 		local hydrateRemote = Remotes.getEvent("ReflexHydrate")
 		hydrateRemote:FireServer()
 	end,
-	dispatch = store.dispatch,
-	hydrate = store.hydrate,
 })
 
 local dispatchRemote = Remotes.getEvent("ReflexDispatch")
@@ -31,7 +29,7 @@ dispatchRemote.OnClientEvent:Connect(function(actions: { any })
 	receiver:dispatch(actions)
 end)
 
-receiver:start()
+store:applyMiddleware(receiver.middleware)
 
 ZoneController.start()
 PlayerController.start()

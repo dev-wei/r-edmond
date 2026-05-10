@@ -3,3 +3,5 @@ Packages/
 *.rbxl
 sourcemap.json
 node_modules/
+.superpowers/
+*.rbxlx.lock

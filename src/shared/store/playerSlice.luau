@@ -16,7 +16,11 @@ local initialState: PlayerSliceState = {
 }
 
 local playerSlice = Reflex.createProducer(initialState, {
-	addPlayer = function(state: PlayerSliceState, userId: string, data: PlayerState): PlayerSliceState
+	addPlayer = function(
+		state: PlayerSliceState,
+		userId: string,
+		data: PlayerState
+	): PlayerSliceState
 		local newPlayers = table.clone(state.players)
 		newPlayers[userId] = data
 		return { players = newPlayers }
@@ -28,7 +32,11 @@ local playerSlice = Reflex.createProducer(initialState, {
 		return { players = newPlayers }
 	end,
 
-	setPlayerZone = function(state: PlayerSliceState, userId: string, zoneName: string?): PlayerSliceState
+	setPlayerZone = function(
+		state: PlayerSliceState,
+		userId: string,
+		zoneName: string?
+	): PlayerSliceState
 		local player = state.players[userId]
 		if not player then
 			return state

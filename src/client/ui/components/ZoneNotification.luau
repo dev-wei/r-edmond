@@ -11,7 +11,8 @@ type Props = {
 
 local function ZoneNotification(props: Props)
 	local visible, setVisible = React.useState(false)
-	local displayData, setDisplayData = React.useState(nil :: { name: string, description: string }?)
+	local displayData, setDisplayData =
+		React.useState(nil :: { name: string, description: string }?)
 
 	React.useEffect(function()
 		if props.zoneName then

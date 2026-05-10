@@ -4,7 +4,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 
 ## Project Overview
 
-r-edmond is a Roblox adventure/exploration game set in a small town. Players share a server instance and explore named zones. The project uses a modern 2025 Roblox stack with file-sync via Rojo.
+r-edmond is a Roblox adventure/exploration game set in Downtown Redmond, WA. The world is generated from real OpenStreetMap data — building footprints, roads, and other geometry are fetched at design time and streamed in chunks at runtime. Players share a server instance and explore named zones overlaid on the real-world map. The project uses a modern 2025 Roblox stack with file-sync via Rojo.
 
 ## Build & Run
 
@@ -26,6 +26,12 @@ stylua src/
 
 # Lint all source files
 selene src/
+
+# Verify formatting (CI runs this — must pass before merge)
+stylua --check src/
+
+# Fetch/regenerate OSM map chunks (runs stylua automatically on output)
+node scripts/fetch-map-data.js --region --min-cx=-4 --max-cx=4 --min-cz=-4 --max-cz=4
 ```
 
 **Toolchain (managed via rokit.toml):** Rojo 7.6.1, Wally 0.3.2, StyLua, Selene, darklua
@@ -52,6 +58,7 @@ selene src/
 
 - **Reflex Store** (`src/shared/store/`) — Centralized state with player and zone slices. Server broadcasts state to clients automatically.
 - **Zone System** (`src/shared/zones/ZoneConfig.luau`) — Spatial zone definitions. Client detects position, server validates and updates store.
+- **World Map** (`src/shared/mapdata/`, `src/server/mapbuilder/`) — Real OSM data of Downtown Redmond split into 300-stud chunks. `WorldAnchor.luau` is the single source of truth for lat/lng/scale. `ChunkStreamer` pre-loads 3×3 chunks around spawn at boot, then loads more on-demand as players cross chunk boundaries. Fetched at design time via `scripts/fetch-map-data.js`. See `docs/world-map-builder.md` for details.
 - **Player Data** (`src/shared/data/PlayerData.luau`) — Stubbed persistence interface (in-memory). Swap for DataStore2/ProfileService when ready.
 - **Network** (`src/shared/network/remotes.luau`) — Shared remote event declarations for client→server actions.
 
@@ -63,9 +70,10 @@ selene src/
 
 ### Domain Organization
 
-Each domain (player, zones) has code in server/, client/, and shared/ as needed:
+Each domain (player, zones, mapbuilder) has code in server/, client/, and shared/ as needed:
 - `server/player/` + `client/player/` + `shared/types/PlayerTypes.luau`
 - `server/zones/` + `client/zones/` + `shared/zones/`
+- `server/mapbuilder/` + `shared/mapdata/`
 
 ## Code Style
 
@@ -73,6 +81,8 @@ Each domain (player, zones) has code in server/, client/, and shared/ as needed:
 - StyLua formatting: tabs, 100 column width, double quotes
 - Selene linting: `std = "roblox"`
 - `.luau` file extension (not `.lua`)
+- **CI runs `stylua --check src/` and `selene src/`** — both must pass before merge. Run `stylua src/` before committing if you've edited any Luau files.
+- Generated map chunk files (`src/shared/mapdata/chunks/`) are auto-formatted by the fetch script.
 
 ## Dependencies
 
