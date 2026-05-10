@@ -4,11 +4,18 @@
 
 ## Generating textures
 
-Generation calls the OpenAI `gpt-image-2` image API. Prompts live in `scripts/texture-prompts.json` — edit them there, never in the script.
+Generation calls AWS Bedrock image models (default: `stability.sd3-5-large-v1:0`). The model id and prompts live in `scripts/texture-prompts.json` — edit them there, never in the script.
+
+The script reads `AWS_BEARER_TOKEN_BEDROCK` from a `.env` file at the project root (or from the shell environment if set there). `.env` is gitignored. To set it up:
+
+1. `cp .env.example .env` (if you don't already have one)
+2. Open `.env` and paste your Bedrock long-term bearer token after `AWS_BEARER_TOKEN_BEDROCK=`
+3. (Optional) Set `AWS_REGION=` if you don't want the default `us-east-1`
+4. Save
+
+Supported models: any Bedrock image model in the `stability.*`, `amazon.nova-canvas*`, or `amazon.titan-image*` families. Switch by changing `model` in `scripts/texture-prompts.json`.
 
 ```bash
-export OPENAI_API_KEY=sk-...
-
 # Generate any missing PNG (default; skips files that already exist)
 node scripts/generate-textures.js
 

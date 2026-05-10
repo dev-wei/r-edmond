@@ -1,18 +1,53 @@
 {
-	"model": "gpt-image-2",
+	"_notes": {
+		"model_choice": "Bedrock image-model fit observed in real generations on this project: stability.sd3-5-large-v1:0 is best for SCENIC art (loading screens, hero shots, marketing) — it adds depth, lighting, and composition even when prompted for flat tiles. amazon.nova-canvas-v1:0 follows prompts more literally and is the better fit for FLAT TILEABLE TEXTURES, sprite atlases, icons, utility patterns. amazon.titan-image-generator-v2:0 is the older sibling of Nova Canvas; prefer Nova Canvas unless availability forces otherwise. General lesson: 'voxel/Minecraft style' cues alone don't override a model's bias toward scenic output on Stability — match the model to the task first, then prompt.",
+		"region": "amazon.nova-canvas-v1:0 is only available in us-east-1 (override AWS_REGION in .env if you set a different default).",
+		"size_choice": "1024x1024 is the sweet spot for tileable textures: enough detail for windows/bricks at game render distance, manageable for Roblox upload (~1-2 MB PNG). Larger sizes return 4096x4096 with more detail but inflate Roblox storage and replication. Smaller sizes (512) lose pattern fidelity.",
+		"per_texture_overrides": "Each entry in `textures` is an object: { prompt, provider?, model?, size? }. The provider/model/size at the top level are defaults; any entry can override one or all. Useful when one variant needs a different model (e.g., switch to OpenAI gpt-image-2 for one texture without touching the others).",
+		"providers": "Two providers supported: `bedrock` (uses AWS_BEARER_TOKEN_BEDROCK + Bedrock-runtime API in AWS_REGION) and `openai` (uses OPENAI_API_KEY + api.openai.com/v1/images/generations). Bedrock model ids: stability.sd3-5-large-v1:0, amazon.nova-canvas-v1:0, amazon.titan-image-generator-v2:0. OpenAI model ids: gpt-image-2, dall-e-3, dall-e-2.",
+		"tileability_caveat": "Both models tend to add scene context (sky, ground, single isolated building) even with strict negative prompts. If the textures look scenic when applied to walls, that's the model's bias — not a prompt bug. Workarounds: accept the scenic look (visually distinctive even if tiling shows seams), or seek hand-made tileable assets from kenney.nl / opengameart.org / Roblox marketplace."
+	},
+	"provider": "bedrock",
+	"model": "amazon.nova-canvas-v1:0",
 	"size": "1024x1024",
+	"negative_prompt": "scene, environment, sky, clouds, ground, sidewalk, street, road, perspective, depth, 3d view, isometric, angled view, photograph, photorealistic, people, vehicles, signage, text, words, letters, watermark, logo, frame, border, vignette",
 	"textures": {
-		"commercial_1": "Seamless tileable square texture of a modern glass office curtain wall, voxel / Roblox aesthetic, low-poly clean geometry, warm golden hour lighting bias, friendly saturated colors, repeating window pattern, no text or logos, no watermarks, no people, edges seamless top-to-bottom and left-to-right",
-		"commercial_2": "Seamless tileable square texture of a concrete office facade with horizontal banding and rectangular windows, voxel / Roblox aesthetic, low-poly, warm golden hour palette, edges seamless top-to-bottom and left-to-right, no text",
-		"commercial_3": "Seamless tileable square texture of a brick mid-rise commercial building facade with regular rectangular windows, voxel / Roblox aesthetic, low-poly, warm tones, edges seamless top-to-bottom and left-to-right, no text",
-		"residential_1": "Seamless tileable square texture of a cream stucco apartment building facade with balcony rails and rectangular windows, voxel / Roblox aesthetic, low-poly, warm Pacific Northwest golden hour lighting, edges seamless top-to-bottom and left-to-right, no text",
-		"residential_2": "Seamless tileable square texture of a peach and orange brick mid-rise apartment facade with regular windows, voxel / Roblox aesthetic, low-poly, warm tones, edges seamless top-to-bottom and left-to-right, no text",
-		"residential_3": "Seamless tileable square texture of a wood-paneled townhouse facade with simple square windows, voxel / Roblox aesthetic, low-poly, warm wood tones, edges seamless top-to-bottom and left-to-right, no text",
-		"retail_1": "Seamless tileable square texture of a brick storefront with a red awning above large display windows, voxel / Roblox aesthetic, low-poly, warm tones, no text or signage with words, edges seamless top-to-bottom and left-to-right",
-		"retail_2": "Seamless tileable square texture of a painted wood storefront with a green awning and large display windows, voxel / Roblox aesthetic, low-poly, friendly saturated colors, no text, edges seamless top-to-bottom and left-to-right",
-		"retail_3": "Seamless tileable square texture of a modern glass shopfront with metal mullions, voxel / Roblox aesthetic, low-poly, clean geometry, no text, edges seamless top-to-bottom and left-to-right",
-		"other_1": "Seamless tileable square texture of an industrial corrugated metal wall, voxel / Roblox aesthetic, low-poly, slightly weathered metallic gray-blue, edges seamless top-to-bottom and left-to-right, no text",
-		"other_2": "Seamless tileable square texture of a cinderblock utility wall with one small metal door, voxel / Roblox aesthetic, low-poly, neutral gray, edges seamless top-to-bottom and left-to-right, no text",
-		"other_3": "Seamless tileable square texture of a generic painted concrete wall, voxel / Roblox aesthetic, low-poly, light gray-beige, edges seamless top-to-bottom and left-to-right, no text"
+		"commercial_1": {
+			"prompt": "Flat 2D texture tile of a glass office curtain wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, repeating grid pattern of square light blue tinted glass panels separated by thin metal mullions, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"commercial_2": {
+			"prompt": "Flat 2D texture tile of a concrete office wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, repeating horizontal bands of beige concrete with rows of small dark rectangular windows, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"commercial_3": {
+			"prompt": "Flat 2D texture tile of a red brick commercial wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, evenly spaced rectangular windows with white frames set into warm red brick, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"residential_1": {
+			"prompt": "Flat 2D texture tile of a cream stucco apartment wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, repeating rows of small balconies with metal railings and sliding glass doors, warm cream and ivory stucco surface, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"residential_2": {
+			"prompt": "Flat 2D texture tile of a peach orange brick apartment wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, evenly spaced square windows with white frames set into warm peach orange brick, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"residential_3": {
+			"prompt": "Flat 2D texture tile of a wood paneled townhouse wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, vertical wood plank siding in warm honey and walnut tones with evenly spaced square windows with dark frames, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"retail_1": {
+			"prompt": "Flat 2D texture tile of a brick storefront wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, alternating bays of large rectangular display windows in the lower half topped by red and white striped awnings then warm red brick wall above, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom",
+			"_example": "To override per-entry, add fields like `provider: \"openai\"`, `model: \"gpt-image-2\"`, `size: \"2048x2048\"`. Defaults from the top level apply when omitted."
+		},
+		"retail_2": {
+			"prompt": "Flat 2D texture tile of a painted wood storefront wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, alternating bays of large rectangular display windows in the lower half topped by green and white striped awnings then cream painted wood plank siding above, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"retail_3": {
+			"prompt": "Flat 2D texture tile of a modern glass shopfront wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, repeating panels of floor-to-ceiling glass framed by dark metal mullions, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"other_1": {
+			"prompt": "Flat 2D texture tile of an industrial corrugated metal wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, vertical corrugated ridges in slightly weathered gray-blue metal, no windows or doors, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"other_2": {
+			"prompt": "Flat 2D texture tile of a gray cinderblock utility wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, even rows of square cinderblocks in neutral gray, no windows or doors, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		},
+		"other_3": {
+			"prompt": "Flat 2D texture tile of a painted concrete wall, viewed perfectly straight-on with zero perspective, the wall fills the entire image edge to edge with no ground or sky visible, smooth painted concrete in light gray-beige with subtle vertical seams, no windows or doors, blocky low-poly cartoon style like a Minecraft block texture, must tile seamlessly when placed left-to-right and top-to-bottom"
+		}
 	}
 }
