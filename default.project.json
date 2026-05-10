@@ -7,6 +7,29 @@
 			"$className": "Workspace",
 			"$properties": {
 				"FilteringEnabled": true
+			},
+			"Baseplate": {
+				"$className": "Part",
+				"$properties": {
+					"Size": [512, 1, 512],
+					"Position": [0, -0.5, 0],
+					"Anchored": true,
+					"Color": [0.388, 0.603, 0.274],
+					"Material": "Grass",
+					"TopSurface": "Smooth"
+				}
+			},
+			"SpawnLocation": {
+				"$className": "SpawnLocation",
+				"$properties": {
+					"Position": [0, 3, 0],
+					"Size": [8, 1, 8],
+					"Anchored": true,
+					"CanCollide": true,
+					"Material": "SmoothPlastic",
+					"Color": [0.631, 0.768, 0.549],
+					"Duration": 0
+				}
 			}
 		},
 		"Lighting": {
