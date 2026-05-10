@@ -25,10 +25,18 @@ local function getBoundingBox(polygon: { Point2D }): (number, number, number, nu
 	local minX, maxX = math.huge, -math.huge
 	local minZ, maxZ = math.huge, -math.huge
 	for _, p in polygon do
-		if p.x < minX then minX = p.x end
-		if p.x > maxX then maxX = p.x end
-		if p.z < minZ then minZ = p.z end
-		if p.z > maxZ then maxZ = p.z end
+		if p.x < minX then
+			minX = p.x
+		end
+		if p.x > maxX then
+			maxX = p.x
+		end
+		if p.z < minZ then
+			minZ = p.z
+		end
+		if p.z > maxZ then
+			maxZ = p.z
+		end
 	end
 	return minX, maxX, minZ, maxZ
 end

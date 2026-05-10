@@ -72,7 +72,7 @@ local function loadAround(cx: number, cz: number)
 	end
 end
 
-local function getPlayerChunk(player: Player): ({ cx: number, cz: number }?)
+local function getPlayerChunk(player: Player): { cx: number, cz: number }?
 	local character = player.Character
 	if not character then
 		return nil

@@ -3,6 +3,7 @@
 const https = require("https");
 const fs = require("fs");
 const path = require("path");
+const { spawnSync } = require("child_process");
 
 // ===== Read WorldAnchor.luau =====
 
@@ -386,6 +387,16 @@ out skel qt;
   console.log(
     `Written ${writtenCount} chunk files (${totalBuildings} buildings, ${totalRoads} roads total)`
   );
+
+  // Run StyLua on the generated files so they pass CI format check
+  const styluaResult = spawnSync("stylua", [outputDir], { stdio: "inherit" });
+  if (styluaResult.status !== 0) {
+    console.warn(
+      "Warning: stylua failed or is not installed. Run `stylua src/` manually before committing."
+    );
+  } else {
+    console.log("Formatted chunk files with stylua");
+  }
 }
 
 async function main() {
