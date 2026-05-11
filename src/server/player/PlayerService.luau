@@ -7,7 +7,22 @@ local store = require(ReplicatedStorage.Shared.store)
 local PlayerData = require(ReplicatedStorage.Shared.data.PlayerData)
 local Remotes = require(ReplicatedStorage.Shared.network.remotes)
 
+local SERVER_TIMEOUT = 20 -- seconds before fallback-spawning if no PlayerReady
+
 local PlayerService = {}
+
+local pendingSpawn: { [number]: boolean } = {}
+
+local function spawnIfPending(player: Player)
+	if not pendingSpawn[player.UserId] then
+		return
+	end
+	pendingSpawn[player.UserId] = nil
+	if player.Parent == nil then
+		return
+	end
+	player:LoadCharacter()
+end
 
 local function onPlayerAdded(player: Player)
 	local userId = tostring(player.UserId)
@@ -26,7 +41,11 @@ local function onPlayerAdded(player: Player)
 		warn("[PlayerService] Failed to initialize player data: " .. tostring(err))
 	end
 
-	player:LoadCharacter()
+	pendingSpawn[player.UserId] = true
+
+	task.delay(SERVER_TIMEOUT, function()
+		spawnIfPending(player)
+	end)
 end
 
 local function onPlayerRemoving(player: Player)
@@ -45,6 +64,7 @@ local function onPlayerRemoving(player: Player)
 
 	store.removePlayer(userId)
 	PlayerData.removePlayer(player)
+	pendingSpawn[player.UserId] = nil
 end
 
 function PlayerService.start()
@@ -54,6 +74,11 @@ function PlayerService.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
+
+	local readyEvent = Remotes.getEvent(Remotes.Names.PlayerReady)
+	readyEvent.OnServerEvent:Connect(function(player: Player)
+		spawnIfPending(player)
+	end)
 
 	local requestSpawn = Remotes.getEvent(Remotes.Names.RequestSpawn)
 	requestSpawn.OnServerEvent:Connect(function(player: Player)

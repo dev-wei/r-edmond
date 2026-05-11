@@ -8,6 +8,7 @@ local RemoteNames = {
 	PlayerEnteredZone = "PlayerEnteredZone",
 	PlayerLeftZone = "PlayerLeftZone",
 	RequestSpawn = "RequestSpawn",
+	PlayerReady = "PlayerReady",
 }
 
 local function getOrCreateFolder(): Folder
